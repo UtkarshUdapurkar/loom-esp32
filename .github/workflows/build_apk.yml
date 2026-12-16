@@ -1,0 +1,86 @@
+name: Build Loom Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Extract Android ZIP (if present)
+        run: |
+          ZIP_FILE=$(find . -maxdepth 2 -iname "*Android*.zip" -o -iname "*APK*.zip" | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Extracting $ZIP_FILE"
+            unzip -oq "$ZIP_FILE"
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: false
+
+      - name: Configure Android SDK Environment
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+
+      - name: Build & Sign Loom APK
+        run: |
+          if [ -f "Loom_Android_APK/settings.gradle.kts" ]; then
+            cd Loom_Android_APK
+          fi
+
+          GRADLE_CMD="./gradlew"
+          [ -x "./gradlew" ] || GRADLE_CMD="gradle"
+
+          attempt=1
+          max_attempts=6
+          until "$GRADLE_CMD" assembleRelease --no-daemon --stacktrace; do
+            if [ "$attempt" -ge "$max_attempts" ]; then
+              echo "Trying offline build fallback..."
+              "$GRADLE_CMD" assembleRelease --no-daemon --offline || exit 1
+              break
+            fi
+            find "$HOME/.gradle/caches" -type f \( -name "*.part" -o -name "*.tmp*" -o -name "*.lock" \) -delete 2>/dev/null || true
+            sleep_sec=$((attempt * 20))
+            echo "Maven 429 / transient download issue on attempt $attempt/$max_attempts. Waiting ${sleep_sec}s before retry..."
+            attempt=$((attempt + 1))
+            sleep "$sleep_sec"
+          done
+
+          APK_IN="app/build/outputs/apk/release/app-release-unsigned.apk"
+          if [ ! -f "$APK_IN" ]; then
+            APK_IN=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
+          fi
+
+          keytool -genkeypair -v -keystore loom.keystore -alias loomkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass loom1234 -keypass loom1234 \
+            -dname "CN=Loom, OU=Studio, O=Loom, L=India, S=MH, C=IN"
+
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -p 4 "$APK_IN" aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks loom.keystore --ks-pass pass:loom1234 --key-pass pass:loom1234 --out Loom-Mobile.apk aligned.apk
+
+      - name: Upload Loom-Mobile.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Loom-Mobile-APK
+          path: "**/Loom-Mobile.apk"
+          if-no-files-found: error
