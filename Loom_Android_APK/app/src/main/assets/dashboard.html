@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090908" />
+  <title>Loom</title>
+  <style>
+    :root {
+      --bg-page: #090908;
+      --surface: #121210;
+      --surface-sub: #1A1A17;
+      --border: #262622;
+      --text-main: #F3EFE6;
+      --text-muted: #9A958C;
+      --accent: #F3EFE6;
+      --accent-fg: #090908;
+      --accent-soft: #22221E;
+      --boss-accent: #D4AF6A;
+      --boss-soft: #241F15;
+      --ok: #4E9F78;
+      --err: #D1604D;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background: var(--bg-page);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+    body {
+      padding: 14px 14px 148px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    body.legend-active .card.boss-highlight { border-color: var(--boss-accent); }
+
+    .shutter-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: #090908;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .shutter-flash.show { opacity: 1; }
+    .shutter-flash h1 { font-size: 4rem; font-weight: 800; letter-spacing: 0.24rem; color: var(--boss-accent); }
+    .shutter-flash p { font-size: 0.78rem; letter-spacing: 0.28rem; color: var(--text-muted); margin-top: 6px; }
+
+    .page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 4px;
+    }
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+    .status-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .status-pill.live {
+      color: var(--ok);
+      border-color: var(--ok);
+    }
+
+    .tab-view { display: none; flex-direction: column; gap: 16px; }
+    .tab-view.active { display: flex; }
+
+    /* Home Quick Grid (2 cols like screenshot 143661.jpg) */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .quick-tile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1.25;
+      text-align: left;
+      cursor: pointer;
+    }
+    .quick-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--boss-accent);
+      flex-shrink: 0;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sec-head h2 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .sec-sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .recent-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .recent-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      min-width: 0;
+    }
+    .recent-cover {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .recent-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .recent-artist {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .track-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .track-row.active-track {
+      border-color: var(--boss-accent);
+      background: var(--boss-soft);
+    }
+    .track-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--surface-sub);
+      flex-shrink: 0;
+    }
+    .track-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .track-info strong {
+      display: block;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .track-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .orig-tag {
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+    .plus-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Search View (143662.jpg) */
+    .search-box-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-radius: 10px;
+      padding: 6px 8px 6px 14px;
+    }
+    .search-box-wrap input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--accent-fg);
+      font-size: 0.92rem;
+      font-weight: 600;
+      outline: none;
+    }
+    .search-go-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .orig-pill-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .orig-pill-btn.off {
+      background: var(--surface);
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+    .empty-hint {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      line-height: 1.45;
+      padding: 28px 16px;
+    }
+
+    /* Buddy View (143664.jpg) */
+    .banner-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--boss-accent);
+    }
+    .banner-card strong {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--text-main);
+    }
+    .banner-card span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .pill-action {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .buddy-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .oled-box {
+      aspect-ratio: 1 / 1;
+      background: #050505;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    canvas#oledCanvas { width: 100%; height: 100%; display: block; }
+    .clock-panel {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .clock-big { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .clock-sub { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+    .bat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-dark {
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-light {
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sound-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .sound-chip {
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sound-chip.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+    .weather-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .city-inp {
+      width: 110px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      outline: none;
+    }
+    .note-inp {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      outline: none;
+    }
+    .note-list { display: flex; flex-direction: column; gap: 6px; }
+    .note-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .seek-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+    input[type="range"].loom-seek {
+      -webkit-appearance: none;
+      flex: 1;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+      accent-color: var(--boss-accent);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].loom-seek::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--boss-accent);
+      border: 2px solid var(--bg-page);
+      cursor: pointer;
+    }
+
+    /* Mini Player Bar */
+    .mini-player {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: 66px;
+      z-index: 790;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+    }
+    .mini-player.visible { display: flex; }
+    .mini-player img {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: var(--surface);
+    }
+    .mini-meta { flex: 1; min-width: 0; }
+    .mini-meta strong {
+      display: block;
+      font-size: 0.84rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mini-meta span {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mini-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-main);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Bottom Nav (Home, Search, Library, Buddy) */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 800;
+      background: var(--bg-page);
+      border-top: 1px solid var(--border);
+      padding: 8px 6px 12px 6px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--text-main); font-weight: 700; }
+    .nav-btn svg { width: 20px; height: 20px; fill: currentColor; }
+
+    /* Playlist Modal */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      background: rgba(0, 0, 0, 0.72);
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 75vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+  
+    /* Tactile Neumorphic Studio Control Panel (inspired by reference card) */
+    .studio-deck-card {
+      background: linear-gradient(145deg, #161614, #0d0d0b);
+      border: 1px solid #262622;
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: 10px 10px 24px rgba(0, 0, 0, 0.72), -4px -4px 12px rgba(255, 255, 255, 0.025), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .deck-art-frame {
+      width: 100%;
+      max-width: 240px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #141412;
+      border: 1px solid #2a2a26;
+      box-shadow: 8px 8px 18px rgba(0, 0, 0, 0.65), -3px -3px 10px rgba(255, 255, 255, 0.03);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .deck-art-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .deck-track-meta {
+      text-align: center;
+      padding: 2px 6px;
+    }
+    .deck-track-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deck-track-artist {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deck-wheel-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 0;
+    }
+    .deck-wheel {
+      position: relative;
+      width: 196px;
+      height: 196px;
+      border-radius: 999px;
+      background: linear-gradient(145deg, #181815, #0e0e0c);
+      border: 1px solid #2a2a25;
+      box-shadow: 9px 9px 20px rgba(0, 0, 0, 0.75), -4px -4px 12px rgba(255, 255, 255, 0.03), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr 1fr;
+      align-items: center;
+      justify-items: center;
+    }
+    .wheel-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 0.92rem;
+      font-weight: 800;
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, color 0.15s ease;
+    }
+    .wheel-btn:active {
+      transform: scale(0.92);
+      color: var(--boss-accent);
+    }
+    .wheel-top { grid-column: 2; grid-row: 1; font-size: 0.7rem; letter-spacing: 0.06em; color: var(--text-muted); }
+    .wheel-left { grid-column: 1; grid-row: 2; }
+    .wheel-center {
+      grid-column: 2;
+      grid-row: 2;
+      width: 66px;
+      height: 66px;
+      border-radius: 999px;
+      background: linear-gradient(145deg, #121210, #1b1b18);
+      border: 1px solid #2b2b27;
+      box-shadow: inset 3px 3px 8px rgba(0, 0, 0, 0.8), inset -2px -2px 6px rgba(255, 255, 255, 0.03);
+      color: var(--boss-accent);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+    .wheel-right { grid-column: 3; grid-row: 2; }
+    .wheel-bottom { grid-column: 2; grid-row: 3; font-size: 0.88rem; }
+
+  </style>
+</head>
+<body>
+
+  <div class="shutter-flash" id="shutterFlash">
+    <h1>295</h1>
+    <p>LEGEND MODE</p>
+  </div>
+
+  <!-- TAB 1: HOME (143661.jpg) -->
+  <main id="tabHome" class="tab-view active">
+    <div class="page-head">
+      <h1 class="page-title" id="greetingTitle">Good evening</h1>
+      <span class="status-pill" id="homeStatusPill">OFFICIAL</span>
+    </div>
+
+    <div class="quick-grid">
+      <button class="quick-tile" onclick="playQuickQuery('295 Sidhu Moose Wala')">
+        <span class="quick-badge">295</span>
+        <span>Sidhu Moose Wala</span>
+      </button>
+      <button class="quick-tile" onclick="playQuickQuery('Shubh official')">
+        <span class="quick-badge">SHB</span>
+        <span>Shubh Essentials</span>
+      </button>
+      <button class="quick-tile" onclick="playQuickQuery('Karan Aujla official')">
+        <span class="quick-badge">KA</span>
+        <span>Karan Aujla</span>
+      </button>
+      <button class="quick-tile" onclick="playQuickQuery('Diljit Dosanjh official')">
+        <span class="quick-badge">DD</span>
+        <span>Diljit Dosanjh</span>
+      </button>
+      <button class="quick-tile" onclick="playQuickQuery('Arijit Singh official')">
+        <span class="quick-badge">AS</span>
+        <span>Arijit Singh</span>
+      </button>
+      <button class="quick-tile" onclick="playQuickQuery('AP Dhillon official')">
+        <span class="quick-badge">AP</span>
+        <span>AP Dhillon</span>
+      </button>
+    </div>
+
+    <div class="sec-head">
+      <h2>Recently played</h2>
+      <span class="sec-sub" id="recentCountLabel">0 SONGS</span>
+    </div>
+    <div class="recent-grid" id="recentGrid">
+      <div class="empty-hint" style="grid-column:1/-1; padding:14px;">Tap any quick tile or search to start listening.</div>
+    </div>
+
+    <div class="sec-head">
+      <h2 id="suggestHeading">Recommended for you</h2>
+      <button class="orig-pill-btn" id="radioBtn" style="padding:4px 10px; font-size:0.68rem;" onclick="toggleRadio()">AUTO RADIO: ON</button>
+    </div>
+    <div class="track-list" id="homeSuggestList"></div>
+  </main>
+
+  <!-- TAB 2: SEARCH (143662.jpg) -->
+  <main id="tabSearch" class="tab-view">
+    <div class="page-head">
+      <h1 class="page-title">Search</h1>
+      <span class="status-pill" id="searchApiPill" onclick="openApiKeyModal()">API</span>
+    </div>
+
+    <div class="search-box-wrap">
+      <input id="searchInput" type="text" placeholder="What do you want to listen to?" onkeydown="if(event.key==='Enter') runSearch()" />
+      <button class="search-go-btn" onclick="runSearch()">Go</button>
+    </div>
+
+    <div class="filter-strip">
+      <button class="orig-pill-btn" id="origFilterBtn" onclick="toggleOfficialFilter()">&#10003; Official Original Only</button>
+      <span class="sec-sub" id="searchStatusTxt">READY</span>
+    </div>
+
+    <div class="track-list" id="searchResultsList">
+      <div class="empty-hint">
+        Search any song or artist. Remixes, slowed/reverb, covers &amp; duplicates are automatically filtered out when Official Original Only is ON.
+      </div>
+    </div>
+  </main>
+
+  <!-- TAB 3: LIBRARY (143663.jpg) -->
+  <main id="tabLibrary" class="tab-view">
+    <div class="page-head">
+      <h1 class="page-title">Your Library</h1>
+      <span class="status-pill" id="libCountPill">0 PLAYLISTS</span>
+    </div>
+
+    <div style="display:flex; gap:10px;">
+      <input id="newPlaylistInput" class="note-inp" type="text" placeholder="New playlist name (e.g. Gym 295)" onkeydown="if(event.key==='Enter') createPlaylist()" />
+      <button class="btn-light" onclick="createPlaylist()">+ Create</button>
+    </div>
+
+    <div class="track-list" id="libraryList">
+      <div class="empty-hint">Create your first playlist above.</div>
+    </div>
+  </main>
+
+  <!-- TAB 4: BUDDY (143664.jpg) -->
+  <main id="tabBuddy" class="tab-view">
+    <div class="page-head">
+      <h1 class="page-title">Desk Buddy</h1>
+      <span class="status-pill" id="blePill" onclick="scanBle()">OFFLINE</span>
+    </div>
+
+    <div class="banner-card" id="notifBanner">
+      <div>
+        <strong>Enable Music Sync for Spotify / YT</strong>
+        <span>Music auto-detection</span>
+      </div>
+      <button class="pill-action" onclick="openNotifAccess()">Enable</button>
+    </div>
+
+    <section class="card boss-highlight">
+      <div class="card-top">
+        <span id="bleStatusLine">DISCONNECTED &bull; SCANNING...</span>
+        <span id="bleRightTag">OFFLINE</span>
+      </div>
+      <div class="buddy-grid">
+        <div class="oled-box" onclick="tapMochi()">
+          <canvas id="oledCanvas" width="240" height="240"></canvas>
+        </div>
+        <div class="clock-panel">
+          <div>
+            <div class="clock-big" id="buddyClock">00:00</div>
+            <div class="clock-sub" id="buddyDate">Today</div>
+          </div>
+          <div class="bat-row">
+            <span>Battery</span>
+            <span id="buddyBat">--</span>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row-2">
+        <button class="btn-dark" onclick="sendCmd('SLEEP')">Sleep OLED</button>
+        <button class="btn-light" onclick="sendCmd('WAKE')">Wake / Sync</button>
+      </div>
+    </section>
+
+        <section class="studio-deck-card boss-highlight" id="inAppControlPanel">
+      <div class="card-top">
+        <span>IN-APP CONTROL PANEL</span>
+        <span id="bgKeepStatus">STUDIO DECK</span>
+      </div>
+      <div class="deck-art-frame">
+        <img id="deckCoverImg" src="file:///android_asset/dashboard.html" alt="Cover" onerror="this.style.opacity='0.15'" />
+      </div>
+      <div class="deck-track-meta">
+        <div class="deck-track-title" id="deckTrackTitle">No Track Selected</div>
+        <div class="deck-track-artist" id="deckTrackArtist">Tap any song or use wheel controls</div>
+      </div>
+      <div class="seek-wrap">
+        <span id="deckCurrTime">0:00</span>
+        <input type="range" id="deckSeekBar" class="loom-seek" min="0" max="100" value="0"
+               oninput="onSeekInput(this.value)" onchange="onSeekCommit(this.value)" />
+        <span id="deckTotalTime">0:00</span>
+      </div>
+      <div class="deck-wheel-wrap">
+        <div class="deck-wheel">
+          <button class="wheel-btn wheel-top" id="deckShuffleBtn" onclick="toggleRadioDeck()">AUTO</button>
+          <button class="wheel-btn wheel-left" onclick="window.onNativeMediaCommand('PREV')" title="Previous">&#9198;</button>
+          <button class="wheel-btn wheel-center" id="deckSyncBtn" onclick="sendCmd('WAKE')">OLED</button>
+          <button class="wheel-btn wheel-right" onclick="window.onNativeMediaCommand('NEXT')" title="Next">&#9197;</button>
+          <button class="wheel-btn wheel-bottom" id="deckPlayBtn" onclick="window.onNativeMediaCommand('PLAY_PAUSE')" title="Play / Pause">&#9654; &#10074;&#10074;</button>
+        </div>
+      </div>
+      <div class="btn-row-2">
+        <button class="btn-dark" id="deckOrigBtn" onclick="toggleOfficialDeck()">Official Only: ON</button>
+        <button class="btn-dark" onclick="scanBle()">Scan BLE Buddy</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <span>FOCUS SOUNDSCAPE</span>
+        <span id="soundModeLabel">OFF</span>
+      </div>
+      <div class="sound-row">
+        <button class="sound-chip active" onclick="setSoundscape('OFF', this)">Off</button>
+        <button class="sound-chip" onclick="setSoundscape('RAIN', this)">Rain</button>
+        <button class="sound-chip" onclick="setSoundscape('BROWN', this)">Brown</button>
+        <button class="sound-chip" onclick="setSoundscape('HUM', this)">Deep</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <span>LIVE WEATHER &rarr; OLED</span>
+        <span id="weatherBadge">SYNCING</span>
+      </div>
+      <div class="weather-box">
+        <div>
+          <div style="font-size:1.3rem; font-weight:800;" id="weatherTemp">--&deg;C</div>
+          <div style="font-size:0.78rem; color:var(--text-muted);" id="weatherSub">Nagpur &bull; Live</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input id="cityInput" class="city-inp" value="Nagpur" />
+          <button class="btn-light" onclick="syncWeather()">Push</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <span>DESK SCHEDULE &rarr; OLED</span>
+        <span>LOCAL</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <input id="noteInput" class="note-inp" placeholder="Add desk note..." onkeydown="if(event.key==='Enter') addNote()" />
+        <button class="btn-light" onclick="addNote()">Add</button>
+      </div>
+      <div class="note-list" id="noteList"></div>
+    </section>
+  </main>
+
+  <!-- MINI PLAYER -->
+  <div class="mini-player" id="miniPlayer">
+    <img id="miniCover" src="" alt="" />
+    <div class="mini-meta">
+      <strong id="miniTitle">Not Playing</strong>
+      <span id="miniArtist">Loom</span>
+      <div class="seek-wrap" onclick="event.stopPropagation()">
+        <span id="miniCurrTime">0:00</span>
+        <input type="range" id="miniSeekBar" class="loom-seek" min="0" max="100" value="0"
+               oninput="onSeekInput(this.value)" onchange="onSeekCommit(this.value)" />
+        <span id="miniTotalTime">0:00</span>
+      </div>
+    </div>
+    <button class="mini-btn" id="miniPlayBtn" onclick="togglePlayPause()">Play</button>
+    <button class="mini-btn" onclick="playNextTrack()">Next</button>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="navHome" onclick="switchTab('HOME')">
+      <svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-btn" id="navSearch" onclick="switchTab('SEARCH')">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <span>Search</span>
+    </button>
+    <button class="nav-btn" id="navLibrary" onclick="switchTab('LIBRARY')">
+      <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 7h-4v4h-2V9H7V7h4V3h2v4h4v2z"/></svg>
+      <span>Library</span>
+    </button>
+    <button class="nav-btn" id="navBuddy" onclick="switchTab('BUDDY')">
+      <svg viewBox="0 0 24 24"><path d="M12 1a9 9 0 0 0-9 9v7c0 1.66 1.34 3 3 3h3v-8H5v-2a7 7 0 0 1 14 0v2h-4v8h3c1.66 0 3-1.34 3-3v-7a9 9 0 0 0-9-9z"/></svg>
+      <span>Buddy</span>
+    </button>
+  </nav>
+
+  <!-- API KEY MODAL -->
+  <div class="modal-bg" id="apiKeyModal" onclick="if(event.target===this) closeApiKeyModal()">
+    <div class="modal-sheet">
+      <div class="card-top">
+        <span>YOUTUBE DATA API KEY</span>
+        <button class="mini-btn" onclick="closeApiKeyModal()">Close</button>
+      </div>
+      <div style="font-size:0.78rem; color:var(--text-muted); line-height:1.4;">
+        Optional YouTube v3 API key save karo (khali chhodne par keyless studio search automatic chalti rahegi).
+      </div>
+      <input id="ytApiKeyInput" class="note-inp" type="text" placeholder="AIzaSy... (Paste API Key)" />
+      <div class="btn-row-2">
+        <button class="btn-light" onclick="saveApiKey()">Save Key</button>
+        <button class="btn-dark" onclick="clearApiKey()">Clear Key</button>
+      </div>
+      <div id="apiKeyStatusMsg" style="font-size:0.74rem; color:var(--ok);"></div>
+    </div>
+  </div>
+
+  <!-- ADD TO PLAYLIST MODAL -->
+  <div class="modal-bg" id="plModal" onclick="if(event.target===this) closePlModal()">
+    <div class="modal-sheet">
+      <div class="card-top">
+        <span>ADD TO PLAYLIST</span>
+        <button class="mini-btn" onclick="closePlModal()">Close</button>
+      </div>
+      <div id="plModalTrack" style="font-size:0.86rem; font-weight:700;"></div>
+      <div id="plModalOptions" class="track-list"></div>
+    </div>
+  </div>
+
+  <audio id="audioPlayer" preload="metadata"></audio>
+
+  <script>
+    const hasNative = typeof window.AndroidBridge !== "undefined";
+    const audio = document.getElementById("audioPlayer");
+
+    let officialOnly = true;
+    let autoRadio = true;
+    let queue = [];
+    let qIdx = -1;
+    let recentlyPlayed = JSON.parse(localStorage.getItem("loom_recent_v1") || "[]");
+    let playlists = JSON.parse(localStorage.getItem("loom_playlists_v1") || "[]");
+    let pendingTrack = null;
+    let playedSet = new Set();
+
+    const vibeState = { UPBEAT: 0, CHILL: 0, BALANCED: 0 };
+    const favArtistSet = new Set();
+    const skipArtistSet = new Set();
+    const skipTitleSet = new Set();
+    let currentSessionTrack = null;
+
+    function detectLocalVibe(tr) {
+      const txt = `${tr?.title || ""} ${tr?.artist || ""}`.toLowerCase();
+      const up = ["dj", "party", "dance", "beat", "bhangra", "hip hop", "hip-hop", "rap", "swag", "fire", "vibe", "upbeat", "fast", "club", "anthem", "295", "banger"].filter(k => txt.includes(k)).length;
+      const ch = ["sad", "dil", "yaad", "ishq", "pyaar", "raat", "chand", "tanhai", "judai", "dard", "slow", "acoustic", "soft", "soul", "miss", "alone", "lofi", "sukoon"].filter(k => txt.includes(k)).length;
+      if (up > ch) return "UPBEAT";
+      if (ch > up) return "CHILL";
+      return "BALANCED";
+    }
+
+    function recordSessionFeedback(completed) {
+      if (!currentSessionTrack) return;
+      const vb = detectLocalVibe(currentSessionTrack);
+      const art = (currentSessionTrack.artist || "").split(",")[0].split("&")[0].trim().toLowerCase();
+      const ct = canon(currentSessionTrack.title);
+      if (completed) {
+        vibeState[vb] = Math.min(6, (vibeState[vb] || 0) + 1.5);
+        if (art) { favArtistSet.add(art); skipArtistSet.delete(art); }
+        if (ct) skipTitleSet.delete(ct);
+      } else {
+        vibeState[vb] = Math.max(-5, (vibeState[vb] || 0) - 1.5);
+        if (ct) skipTitleSet.add(ct);
+        if (art) skipArtistSet.add(art);
+      }
+      currentSessionTrack = null;
+    }
+
+    
+    const searchCache = new Map();
+    const origSearchApi = searchApi;
+    searchApi = async function(q) {
+      const key = `${String(q || "").trim().toLowerCase()}|${officialOnly ? 1 : 0}`;
+      if (searchCache.has(key)) return searchCache.get(key);
+      const res = await origSearchApi(q);
+      if (Array.isArray(res) && res.length) searchCache.set(key, res);
+      return res;
+    };
+
+    const nativeCallbacks = {};
+
+    window.__onNativeResult = function(reqId, jsonStr) {
+      const cb = nativeCallbacks[reqId];
+      if (cb) {
+        delete nativeCallbacks[reqId];
+        cb(jsonStr);
+      }
+    };
+
+    function callNative(fnName, ...args) {
+      return new Promise((resolve) => {
+        if (!hasNative || typeof window.AndroidBridge[fnName] !== "function") {
+          resolve("[]");
+          return;
+        }
+        const reqId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+        const timer = setTimeout(() => {
+          if (nativeCallbacks[reqId]) {
+            delete nativeCallbacks[reqId];
+            resolve("[]");
+          }
+        }, 6500);
+        nativeCallbacks[reqId] = (jsonStr) => {
+          clearTimeout(timer);
+          resolve(jsonStr);
+        };
+        try {
+          window.AndroidBridge[fnName](reqId, ...args);
+        } catch (e) {
+          clearTimeout(timer);
+          delete nativeCallbacks[reqId];
+          resolve("[]");
+        }
+      });
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function canon(s) {
+      return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function switchTab(tab) {
+      const map = { HOME: "tabHome", SEARCH: "tabSearch", LIBRARY: "tabLibrary", BUDDY: "tabBuddy" };
+      const navMap = { HOME: "navHome", SEARCH: "navSearch", LIBRARY: "navLibrary", BUDDY: "navBuddy" };
+      Object.values(map).forEach(id => document.getElementById(id).classList.remove("active"));
+      Object.values(navMap).forEach(id => document.getElementById(id).classList.remove("active"));
+      document.getElementById(map[tab]).classList.add("active");
+      document.getElementById(navMap[tab]).classList.add("active");
+      if (tab === "LIBRARY") renderLibrary();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateClocks() {
+      const now = new Date();
+      const h = now.getHours();
+      const greet = h < 12 ? "Good morning" : (h < 17 ? "Good afternoon" : "Good evening");
+      document.getElementById("greetingTitle").textContent = greet;
+      const hm = `${String(h).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const dt = now.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+      document.getElementById("buddyClock").textContent = hm;
+      document.getElementById("buddyDate").textContent = dt;
+    }
+    updateClocks();
+    setInterval(updateClocks, 15000);
+
+    function toggleRadio() {
+      autoRadio = !autoRadio;
+      const rb = document.getElementById("radioBtn");
+      if (rb) {
+        rb.textContent = autoRadio ? "AUTO RADIO: ON" : "AUTO RADIO: OFF";
+        rb.classList.toggle("off", !autoRadio);
+      }
+    }
+
+    let storedApiKey = localStorage.getItem("loom_yt_api_key") || "";
+    function refreshApiBadge() {
+      const pill = document.getElementById("searchApiPill");
+      if (!pill) return;
+      if (storedApiKey.trim()) {
+        pill.textContent = "API KEY SET";
+        pill.classList.add("live");
+      } else {
+        pill.textContent = "API";
+        pill.classList.remove("live");
+      }
+    }
+    function openApiKeyModal() {
+      document.getElementById("ytApiKeyInput").value = storedApiKey;
+      document.getElementById("apiKeyStatusMsg").textContent = storedApiKey ? "Key saved locally." : "Keyless mode active.";
+      document.getElementById("apiKeyModal").classList.add("open");
+    }
+    function closeApiKeyModal() {
+      document.getElementById("apiKeyModal").classList.remove("open");
+    }
+    function saveApiKey() {
+      storedApiKey = (document.getElementById("ytApiKeyInput").value || "").trim();
+      localStorage.setItem("loom_yt_api_key", storedApiKey);
+      refreshApiBadge();
+      document.getElementById("apiKeyStatusMsg").textContent = storedApiKey ? "API Key saved!" : "Key cleared (Keyless active).";
+    }
+    function clearApiKey() {
+      storedApiKey = "";
+      localStorage.removeItem("loom_yt_api_key");
+      document.getElementById("ytApiKeyInput").value = "";
+      refreshApiBadge();
+      document.getElementById("apiKeyStatusMsg").textContent = "API Key removed.";
+    }
+
+    function toggleOfficialFilter() {
+      officialOnly = !officialOnly;
+      const btn = document.getElementById("origFilterBtn");
+      btn.classList.toggle("off", !officialOnly);
+      btn.innerHTML = officialOnly ? "&#10003; Official Original Only" : "Official Original: OFF";
+    }
+
+    async function searchApi(q) {
+      const raw = (hasNative && typeof window.AndroidBridge.searchKeylessAsyncWithKey === "function")
+        ? await callNative("searchKeylessAsyncWithKey", q, officialOnly, storedApiKey)
+        : await callNative("searchKeylessAsync", q, officialOnly);
+      try {
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function suggestApi(seed) {
+      const recentArts = recentlyPlayed.slice(0, 4).map(x => (x.artist || "").split(",")[0].trim().toLowerCase()).filter(Boolean);
+      const favA = Array.from(new Set([...Array.from(favArtistSet).slice(-5), ...recentArts])).join(",");
+      const skipA = Array.from(skipArtistSet).slice(-5).join(",");
+      const skipT = Array.from(skipTitleSet).slice(-10).join("|");
+      const playedPipe = Array.from(playedSet).slice(-14).join("|");
+      const raw = await callNative(
+        "suggestSpotifyAsync",
+        seed.id || "",
+        seed.title || "",
+        seed.artist || "",
+        officialOnly,
+        favA,
+        JSON.stringify(vibeState),
+        skipT,
+        skipA,
+        playedPipe
+      );
+      try {
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function renderRecentlyPlayed() {
+      const grid = document.getElementById("recentGrid");
+      const lbl = document.getElementById("recentCountLabel");
+      lbl.textContent = `${recentlyPlayed.length} SONGS`;
+      if (!recentlyPlayed.length) {
+        grid.innerHTML = `<div class="empty-hint" style="grid-column:1/-1; padding:14px;">Tap any quick tile or search to start listening.</div>`;
+        return;
+      }
+      grid.innerHTML = "";
+      recentlyPlayed.slice(0, 4).forEach((tr, idx) => {
+        const card = document.createElement("div");
+        card.className = "recent-card";
+        card.innerHTML = `
+          <img class="recent-cover" src="${esc(tr.cover || "")}" alt="" />
+          <div class="recent-title">${esc(tr.title)}</div>
+          <div class="recent-artist">${esc(tr.artist)}</div>
+        `;
+        card.onclick = () => startTrackWithQueue(tr, recentlyPlayed.slice(0, 6), idx);
+        grid.appendChild(card);
+      });
+    }
+
+    function renderTrackRows(containerId, list, onPick) {
+      const box = document.getElementById(containerId);
+      box.innerHTML = "";
+      list.forEach((tr, idx) => {
+        const row = document.createElement("div");
+        row.className = "track-row";
+        row.innerHTML = `
+          <img class="track-thumb" src="${esc(tr.cover || "")}" alt="" />
+          <div class="track-info">
+            <strong>${esc(tr.title)}</strong>
+            <div class="track-sub">
+              <span class="orig-tag">ORIG</span>
+              <span>${esc(tr.artist)}</span>
+            </div>
+          </div>
+          <button class="plus-btn" title="Add to playlist">+</button>
+        `;
+        row.querySelector(".plus-btn").onclick = (ev) => {
+          ev.stopPropagation();
+          openPlModal(tr);
+        };
+        row.onclick = () => onPick(tr, idx);
+        box.appendChild(row);
+      });
+    }
+
+    async function startTrackWithQueue(tr, list, idx = 0) {
+      queue = list && list.length ? list.map(x => ({ ...x })) : [{ ...tr }];
+      qIdx = Math.max(0, Math.min(idx, queue.length - 1));
+      await playAtIndex(qIdx);
+
+      if (autoRadio) {
+        setTimeout(async () => {
+          const sug = await suggestApi(tr);
+          if (sug.length) {
+            const existing = new Set(queue.map(x => canon(x.title)));
+            const fresh = sug.filter(s => !existing.has(canon(s.title)));
+            queue.push(...fresh.slice(0, 10));
+            document.getElementById("suggestHeading").textContent = `Because you played ${tr.title}`;
+            renderTrackRows("homeSuggestList", queue.slice(qIdx + 1, qIdx + 8), (item, i) => {
+              playAtIndex(qIdx + 1 + i);
+            });
+          }
+        }, 60);
+      }
+    }
+
+    async function playAtIndex(idx) {
+      let tr = queue[idx];
+      if (!tr) return;
+      if (!tr.directUrl) {
+        const alt = await searchApi(`${tr.title} ${tr.artist}`.trim());
+        const playable = (alt || []).find(x => x && x.directUrl);
+        if (!playable) return;
+        tr = { ...tr, directUrl: playable.directUrl, cover: tr.cover || playable.cover };
+        queue[idx] = tr;
+      }
+      if (currentSessionTrack && qIdx !== idx) {
+        const dur = audio.duration || 0;
+        const cur = audio.currentTime || 0;
+        recordSessionFeedback(dur > 0 && (cur / dur) >= 0.65);
+      }
+      qIdx = idx;
+      currentSessionTrack = { title: tr.title, artist: tr.artist };
+      playedSet.add(canon(tr.title));
+
+      recentlyPlayed = [tr, ...recentlyPlayed.filter(x => canon(x.title) !== canon(tr.title))].slice(0, 10);
+      localStorage.setItem("loom_recent_v1", JSON.stringify(recentlyPlayed));
+      refreshApiBadge();
+    renderRecentlyPlayed();
+    syncStudioDeckUi();
+
+      const low = `${tr.title} ${tr.artist}`.toLowerCase();
+      const isLegend = low.includes("sidhu moose") || low.includes("moose wala") || low.includes("moosewala") || /\b295\b/.test(low);
+      document.body.classList.toggle("legend-active", isLegend);
+      if (isLegend) {
+        const sh = document.getElementById("shutterFlash");
+        sh.classList.add("show");
+        setTimeout(() => sh.classList.remove("show"), 700);
+      }
+
+      audio.src = tr.directUrl;
+      audio.load();
+      const playProm = audio.play();
+      if (playProm && typeof playProm.then === "function") {
+        playProm.then(() => {
+          const sp = document.getElementById("homeStatusPill");
+          if (sp) sp.textContent = isLegend ? "295 BOSS" : "PLAYING";
+          const mb = document.getElementById("miniPlayBtn");
+          if (mb) mb.textContent = "Pause";
+          if (typeof syncStudioDeckUi === "function") syncStudioDeckUi();
+        }).catch(() => {});
+      }
+
+      const mini = document.getElementById("miniPlayer");
+      mini.classList.add("visible");
+      document.getElementById("miniCover").src = tr.cover || "";
+      document.getElementById("miniTitle").textContent = tr.title;
+      document.getElementById("miniArtist").textContent = tr.artist;
+      document.getElementById("miniPlayBtn").textContent = "Pause";
+      document.getElementById("homeStatusPill").textContent = isLegend ? "295 BOSS" : "PLAYING";
+
+      if (hasNative && typeof window.AndroidBridge.sendCommand === "function") {
+        try {
+          window.AndroidBridge.sendCommand(`TRACK|${tr.title.replace(/\|/g, " ")}|${tr.artist.replace(/\|/g, " ")}|1`);
+        } catch (e) {}
+      }
+    }
+
+    function togglePlayPause() {
+      if (!audio.src) return;
+      if (audio.paused) {
+        audio.play().catch(() => {});
+        document.getElementById("miniPlayBtn").textContent = "Pause";
+      } else {
+        audio.pause();
+        document.getElementById("miniPlayBtn").textContent = "Play";
+      }
+    }
+
+    async function playNextTrack() {
+      if (qIdx + 1 < queue.length) {
+        playAtIndex(qIdx + 1);
+        return;
+      }
+      const seed = (qIdx >= 0 && queue[qIdx]) ? queue[qIdx] : (recentlyPlayed[0] || null);
+      if (seed && autoRadio) {
+        const sug = await suggestApi(seed);
+        if (sug && sug.length) {
+          const existing = new Set(queue.map(x => canon(x.title)));
+          const fresh = sug.filter(s => !existing.has(canon(s.title)));
+          if (fresh.length) {
+            queue.push(...fresh.slice(0, 8));
+            playAtIndex(qIdx + 1);
+          }
+        }
+      }
+    }
+
+
+    let isSeekingTrack = false;
+    function fmtDuration(sec) {
+      if (!isFinite(sec) || sec < 0) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+    function onSeekInput(pct) {
+      isSeekingTrack = true;
+      const dur = audio.duration || 0;
+      if (isFinite(dur) && dur > 0) {
+        document.getElementById("miniCurrTime").textContent = fmtDuration((Number(pct) / 100) * dur);
+      }
+    }
+    function onSeekCommit(pct) {
+      const dur = audio.duration || 0;
+      if (isFinite(dur) && dur > 0) {
+        audio.currentTime = (Number(pct) / 100) * dur;
+        document.getElementById("miniCurrTime").textContent = fmtDuration(audio.currentTime);
+      }
+      isSeekingTrack = false;
+    }
+    audio.addEventListener("timeupdate", () => {
+      if (isSeekingTrack) return;
+      const cur = audio.currentTime || 0;
+      const dur = audio.duration || 0;
+      document.getElementById("miniCurrTime").textContent = fmtDuration(cur);
+      if (isFinite(dur) && dur > 0) {
+        document.getElementById("miniTotalTime").textContent = fmtDuration(dur);
+        const bar = document.getElementById("miniSeekBar");
+        if (bar) bar.value = String(Math.min(100, Math.round((cur / dur) * 100)));
+      }
+    });
+    audio.addEventListener("loadedmetadata", () => {
+      document.getElementById("miniTotalTime").textContent = fmtDuration(audio.duration || 0);
+    });
+
+    audio.addEventListener("ended", () => { recordSessionFeedback(true); playNextTrack(); });
+    audio.addEventListener("error", () => {
+      const pill = document.getElementById("homeStatusPill");
+      if (pill) {
+        pill.textContent = "STREAM ERR";
+        setTimeout(() => { if (pill.textContent === "STREAM ERR") pill.textContent = "OFFICIAL"; }, 1800);
+      }
+      if (qIdx + 1 < queue.length) {
+        setTimeout(() => playNextTrack(), 250);
+      }
+    });
+
+
+    async function playQuickQuery(q) {
+      const pill = document.getElementById("homeStatusPill");
+      if (pill) pill.textContent = "LOADING...";
+      const items = await searchApi(q);
+      if (items && items.length) {
+        await startTrackWithQueue(items[0], items, 0);
+      } else {
+        if (pill) pill.textContent = "NO STREAM";
+        setTimeout(() => { if (pill && pill.textContent === "NO STREAM") pill.textContent = "OFFICIAL"; }, 1800);
+      }
+    }
+
+    async function runSearch() {
+      const q = document.getElementById("searchInput").value.trim();
+      if (!q) return;
+      document.getElementById("searchStatusTxt").textContent = "SEARCHING...";
+      const items = await searchApi(q);
+      document.getElementById("searchStatusTxt").textContent = `${items.length} FOUND`;
+      if (!items.length) {
+        document.getElementById("searchResultsList").innerHTML = `<div class="empty-hint">No official tracks found for "${esc(q)}".</div>`;
+        return;
+      }
+      renderTrackRows("searchResultsList", items, (tr, idx) => startTrackWithQueue(tr, items, idx));
+    }
+
+    function createPlaylist() {
+      const inp = document.getElementById("newPlaylistInput");
+      const name = inp.value.trim();
+      if (!name) return;
+      playlists.unshift({ id: "pl_" + Date.now(), name, tracks: [] });
+      localStorage.setItem("loom_playlists_v1", JSON.stringify(playlists));
+      inp.value = "";
+      renderLibrary();
+    }
+
+    function renderLibrary() {
+      document.getElementById("libCountPill").textContent = `${playlists.length} PLAYLISTS`;
+      const box = document.getElementById("libraryList");
+      if (!playlists.length) {
+        box.innerHTML = `<div class="empty-hint">Create your first playlist above.</div>`;
+        return;
+      }
+      box.innerHTML = "";
+      playlists.forEach(pl => {
+        const row = document.createElement("div");
+        row.className = "track-row";
+        row.innerHTML = `
+          <div class="quick-badge">PL</div>
+          <div class="track-info">
+            <strong>${esc(pl.name)}</strong>
+            <div class="track-sub"><span>${pl.tracks.length} songs</span></div>
+          </div>
+          <button class="mini-btn">Play</button>
+        `;
+        row.onclick = () => {
+          if (pl.tracks.length) startTrackWithQueue(pl.tracks[0], pl.tracks, 0);
+        };
+        box.appendChild(row);
+      });
+    }
+
+    function openPlModal(tr) {
+      pendingTrack = tr;
+      document.getElementById("plModalTrack").textContent = `${tr.title} — ${tr.artist}`;
+      const optBox = document.getElementById("plModalOptions");
+      optBox.innerHTML = "";
+      if (!playlists.length) {
+        optBox.innerHTML = `<div class="empty-hint" style="padding:12px;">Create a playlist in Library tab first.</div>`;
+      } else {
+        playlists.forEach(pl => {
+          const btn = document.createElement("div");
+          btn.className = "track-row";
+          btn.innerHTML = `<div class="track-info"><strong>${esc(pl.name)}</strong></div><span class="mini-btn">+ Add</span>`;
+          btn.onclick = () => {
+            if (!pl.tracks.some(x => canon(x.title) === canon(tr.title))) {
+              pl.tracks.push(tr);
+              localStorage.setItem("loom_playlists_v1", JSON.stringify(playlists));
+            }
+            closePlModal();
+            renderLibrary();
+          };
+          optBox.appendChild(btn);
+        });
+      }
+      document.getElementById("plModal").classList.add("open");
+    }
+
+    function closePlModal() {
+      document.getElementById("plModal").classList.remove("open");
+      pendingTrack = null;
+    }
+
+    function sendCmd(cmd) {
+      if (hasNative && typeof window.AndroidBridge.sendCommand === "function") {
+        try { window.AndroidBridge.sendCommand(cmd); } catch (e) {}
+      }
+    }
+
+    function scanBle() {
+      document.getElementById("bleStatusLine").textContent = "DISCONNECTED \u2022 SCANNING...";
+      sendCmd("SCAN_BLE");
+    }
+
+    function openNotifAccess() {
+      if (hasNative && typeof window.AndroidBridge.openNotificationAccess === "function") {
+        try { window.AndroidBridge.openNotificationAccess(); } catch (e) {}
+      }
+    }
+
+    let notes = JSON.parse(localStorage.getItem("loom_notes_v1") || "[]");
+    function renderNotes() {
+      const box = document.getElementById("noteList");
+      box.innerHTML = "";
+      notes.forEach((n, i) => {
+        const d = document.createElement("div");
+        d.className = "note-item";
+        d.innerHTML = `<span>${esc(n)}</span><button class="mini-btn" onclick="delNote(${i})">×</button>`;
+        box.appendChild(d);
+      });
+      localStorage.setItem("loom_notes_v1", JSON.stringify(notes));
+    }
+    function addNote() {
+      const inp = document.getElementById("noteInput");
+      const v = inp.value.trim();
+      if (!v) return;
+      notes.unshift(v);
+      inp.value = "";
+      renderNotes();
+      sendCmd("NOTE|" + v);
+    }
+    function delNote(i) {
+      notes.splice(i, 1);
+      renderNotes();
+    }
+
+    let audioCtx = null, noiseSource = null;
+    function setSoundscape(mode, btn) {
+      document.querySelectorAll(".sound-chip").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("soundModeLabel").textContent = mode;
+      if (noiseSource) { try { noiseSource.stop(); noiseSource.disconnect(); } catch (e) {} noiseSource = null; }
+      if (mode === "OFF") return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+      const ch = buf.getChannelData(0);
+      let prev = 0;
+      for (let i = 0; i < ch.length; i++) {
+        const w = Math.random() * 2 - 1;
+        prev = (prev + (mode === "BROWN" ? 0.02 : 0.008) * w) / (mode === "BROWN" ? 1.02 : 1.008);
+        ch[i] = mode === "RAIN" ? w * 0.1 : prev * 0.85;
+      }
+      noiseSource = audioCtx.createBufferSource();
+      noiseSource.buffer = buf;
+      noiseSource.loop = true;
+      const flt = audioCtx.createBiquadFilter();
+      flt.type = "lowpass";
+      flt.frequency.value = mode === "RAIN" ? 1100 : (mode === "BROWN" ? 360 : 180);
+      noiseSource.connect(flt);
+      flt.connect(audioCtx.destination);
+      noiseSource.start();
+    }
+
+    async function syncWeather() {
+      const city = (document.getElementById("cityInput").value || "Nagpur").trim();
+      try {
+        const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`)).json();
+        const lat = g.results?.[0]?.latitude ?? 21.1458;
+        const lon = g.results?.[0]?.longitude ?? 79.0882;
+        const name = g.results?.[0]?.name ?? city;
+        const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`)).json();
+        if (w.current_weather) {
+          document.getElementById("weatherTemp").textContent = `${Math.round(w.current_weather.temperature)}°C`;
+          document.getElementById("weatherSub").textContent = `${name} \u2022 Live`;
+          document.getElementById("weatherBadge").textContent = w.current_weather.weathercode > 0 ? "CLOUDY" : "CLEAR";
+        }
+      } catch (e) {
+        document.getElementById("weatherBadge").textContent = "OFFLINE";
+      }
+    }
+
+    // OLED Mochi face on canvas
+    const oled = document.getElementById("oledCanvas");
+    const octx = oled.getContext("2d");
+    let happyTimer = null, isHappy = false;
+    function tapMochi() {
+      isHappy = true;
+      clearTimeout(happyTimer);
+      happyTimer = setTimeout(() => { isHappy = false; }, 1100);
+    }
+    function drawOled() {
+      
+    function syncStudioDeckUi() {
+      const tr = (qIdx >= 0 && queue[qIdx]) ? queue[qIdx] : (recentlyPlayed[0] || null);
+      const tEl = document.getElementById("deckTrackTitle");
+      const aEl = document.getElementById("deckTrackArtist");
+      const cEl = document.getElementById("deckCoverImg");
+      const pEl = document.getElementById("deckPlayBtn");
+      const rEl = document.getElementById("deckShuffleBtn");
+      const oEl = document.getElementById("deckOrigBtn");
+      if (tEl) tEl.textContent = tr ? tr.title : "No Track Selected";
+      if (aEl) aEl.textContent = tr ? tr.artist : "Tap any song or use wheel controls";
+      if (cEl && tr && tr.cover) { cEl.src = tr.cover; cEl.style.opacity = "1"; }
+      if (pEl) pEl.textContent = (!audio.paused && audio.src) ? "\u23F8" : "\u25B6 \u23F8";
+      if (rEl) rEl.style.color = autoRadio ? "var(--boss-accent)" : "var(--text-muted)";
+      if (oEl) oEl.textContent = officialOnly ? "Official Only: ON" : "Official Only: OFF";
+    }
+    function toggleRadioDeck() { toggleRadio(); syncStudioDeckUi(); }
+    function toggleOfficialDeck() { toggleOfficialFilter(); syncStudioDeckUi(); }
+    audio.addEventListener("timeupdate", () => {
+      const cur = audio.currentTime || 0;
+      const dur = audio.duration || 0;
+      const dCur = document.getElementById("deckCurrTime");
+      const dTot = document.getElementById("deckTotalTime");
+      const dBar = document.getElementById("deckSeekBar");
+      if (dCur) dCur.textContent = fmtDuration(cur);
+      if (isFinite(dur) && dur > 0) {
+        if (dTot) dTot.textContent = fmtDuration(dur);
+        if (dBar && !isSeekingTrack) dBar.value = String(Math.min(100, Math.round((cur / dur) * 100)));
+      }
+      syncStudioDeckUi();
+    });
+
+    
+    function pushTrackSyncToNative(playingFlag) {
+      const tr = (qIdx >= 0 && queue[qIdx]) ? queue[qIdx] : null;
+      const t = tr ? tr.title : (document.getElementById("miniTitle")?.textContent || "Loom Studio");
+      const a = tr ? tr.artist : (document.getElementById("miniArtist")?.textContent || "Official Studio");
+      if (hasNative && typeof window.AndroidBridge.sendCommand === "function") {
+        try {
+          window.AndroidBridge.sendCommand(`TRACK|${String(t).replace(/\|/g, " ")}|${String(a).replace(/\|/g, " ")}|${playingFlag ? 1 : 0}`);
+        } catch (e) {}
+      }
+    }
+
+    window.onNativeMediaCommand = function(action) {
+      const act = String(action || "").toUpperCase();
+      if (act === "PREV") {
+        if (qIdx > 0) {
+          playAtIndex(qIdx - 1);
+        } else if (audio.src) {
+          audio.currentTime = 0;
+          audio.play().catch(() => {});
+        }
+      } else if (act === "NEXT") {
+        playNextTrack();
+      } else if (act === "PLAY") {
+        if (audio.src) {
+          audio.play().catch(() => {});
+          document.getElementById("miniPlayBtn").textContent = "Pause";
+          pushTrackSyncToNative(true);
+        }
+      } else if (act === "PAUSE") {
+        if (audio.src) {
+          audio.pause();
+          document.getElementById("miniPlayBtn").textContent = "Play";
+          pushTrackSyncToNative(false);
+        }
+      } else if (act === "PLAY_PAUSE") {
+        if (!audio.src && recentlyPlayed.length > 0) {
+          startTrackWithQueue(recentlyPlayed[0], recentlyPlayed.slice(0, 6), 0);
+          return;
+        }
+        togglePlayPause();
+        pushTrackSyncToNative(!audio.paused);
+      }
+      if (typeof syncStudioDeckUi === "function") syncStudioDeckUi();
+    };
+
+    audio.addEventListener("play", () => {
+      const mb = document.getElementById("miniPlayBtn");
+      if (mb) mb.textContent = "Pause";
+      pushTrackSyncToNative(true);
+      if (typeof syncStudioDeckUi === "function") syncStudioDeckUi();
+    });
+
+    audio.addEventListener("pause", () => {
+      const mb = document.getElementById("miniPlayBtn");
+      if (mb) mb.textContent = "Play";
+      pushTrackSyncToNative(false);
+      if (typeof syncStudioDeckUi === "function") syncStudioDeckUi();
+    });
+
+    requestAnimationFrame(drawOled);
+      octx.clearRect(0, 0, 240, 240);
+      octx.fillStyle = "#E8E4DC";
+      const y = isHappy ? 118 : 114;
+      octx.beginPath();
+      octx.roundRect(62, y, 34, isHappy ? 10 : 14, 5);
+      octx.roundRect(144, y, 34, isHappy ? 10 : 14, 5);
+      octx.fill();
+      octx.strokeStyle = "#E8E4DC";
+      octx.lineWidth = 3;
+      octx.lineCap = "round";
+      octx.beginPath();
+      octx.arc(120, 134, 8, 0.2, Math.PI - 0.2);
+      octx.stroke();
+    }
+    requestAnimationFrame(drawOled);
+
+    renderRecentlyPlayed();
+    renderNotes();
+    syncWeather();
+  </script>
+</body>
+</html>
