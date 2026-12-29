@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.Loom" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@color/loom_bg</item>
-        <item name="android:statusBarColor">@color/loom_bg</item>
-        <item name="android:navigationBarColor">@color/loom_bg</item>
-    </style>
-</resources>
